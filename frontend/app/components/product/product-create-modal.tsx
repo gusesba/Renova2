@@ -264,7 +264,6 @@ export function ProductCreateModal({
       descricao: string;
       entrada: string;
       lojaId: number;
-      situacao: number;
       consignado: boolean;
     }) => {
       if (!token) {
@@ -915,7 +914,6 @@ export function ProductCreateModal({
         descricao: validation.data.descricao.trim(),
         entrada: toUtcStartOfDay(validation.data.entrada),
         lojaId: storeId,
-        situacao: Number(validation.data.situacao),
         consignado: values.consignado,
       };
 

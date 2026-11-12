@@ -1,7 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 
-using Renova.Domain.Model;
-
 namespace Renova.Service.Commands.Produto
 {
     public class CriarProdutoCommand
@@ -39,10 +37,6 @@ namespace Renova.Service.Commands.Produto
 
         [Required]
         public int LojaId { get; set; }
-
-        [Required]
-        [EnumDataType(typeof(SituacaoProduto))]
-        public SituacaoProduto Situacao { get; set; }
 
         public bool Consignado { get; set; }
     }

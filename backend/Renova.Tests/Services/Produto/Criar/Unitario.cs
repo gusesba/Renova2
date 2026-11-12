@@ -23,7 +23,7 @@ namespace Renova.Tests.Services.Produto.Criar
             await using RenovaDbContext context = CriarContextoEmMemoria();
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, true);
 
             ProdutoService service = new(context);
             ProdutoDto resultado = await service.CreateAsync(command, new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
@@ -38,7 +38,7 @@ namespace Renova.Tests.Services.Produto.Criar
             Assert.Equal(command.Descricao, resultado.Descricao);
             Assert.Equal(command.Entrada, resultado.Entrada);
             Assert.Equal(command.LojaId, resultado.LojaId);
-            Assert.Equal(command.Situacao, resultado.Situacao);
+            Assert.Equal(SituacaoProduto.Estoque, resultado.Situacao);
             Assert.True(resultado.Consignado);
             Assert.Equal(0, resultado.Etiqueta);
 
@@ -56,10 +56,10 @@ namespace Renova.Tests.Services.Produto.Criar
             ProdutoService service = new(context);
 
             ProdutoDto primeiro = await service.CreateAsync(
-                await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true),
+                await CriarCommandValidoAsync(context, loja.Id, true),
                 new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
             ProdutoDto segundo = await service.CreateAsync(
-                await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true),
+                await CriarCommandValidoAsync(context, loja.Id, true),
                 new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
 
             Assert.Equal(0, primeiro.Etiqueta);
@@ -73,9 +73,9 @@ namespace Renova.Tests.Services.Produto.Criar
 
             LojaModel primeiraLoja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             LojaModel segundaLoja = await CriarCenarioBaseAsync(context, "joao@renova.com");
-            CriarProdutoCommand primeiroCommand = await CriarCommandValidoAsync(context, primeiraLoja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand primeiroCommand = await CriarCommandValidoAsync(context, primeiraLoja.Id, true);
             primeiroCommand.Etiqueta = "50";
-            CriarProdutoCommand segundoCommand = await CriarCommandValidoAsync(context, segundaLoja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand segundoCommand = await CriarCommandValidoAsync(context, segundaLoja.Id, true);
             segundoCommand.Etiqueta = "50";
 
             ProdutoService service = new(context);
@@ -93,11 +93,11 @@ namespace Renova.Tests.Services.Produto.Criar
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             ProdutoService service = new(context);
-            CriarProdutoCommand primeiroCommand = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand primeiroCommand = await CriarCommandValidoAsync(context, loja.Id, true);
             primeiroCommand.Etiqueta = "7";
             _ = await service.CreateAsync(primeiroCommand, new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
 
-            CriarProdutoCommand segundoCommand = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand segundoCommand = await CriarCommandValidoAsync(context, loja.Id, true);
             segundoCommand.Etiqueta = "7";
 
             _ = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -132,7 +132,7 @@ namespace Renova.Tests.Services.Produto.Criar
 
             ProdutoService service = new(context);
             ProdutoDto resultado = await service.CreateAsync(
-                await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true),
+                await CriarCommandValidoAsync(context, loja.Id, true),
                 new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
 
             SolicitacaoCompativelDto match = Assert.Single(resultado.SolicitacoesCompativeis);
@@ -147,7 +147,7 @@ namespace Renova.Tests.Services.Produto.Criar
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             ClienteModel fornecedor = await context.Clientes.SingleAsync(cliente => cliente.LojaId == loja.Id);
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, false);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, false);
             command.FornecedorId = fornecedor.Id;
 
             ProdutoService service = new(context);
@@ -164,7 +164,7 @@ namespace Renova.Tests.Services.Produto.Criar
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             LojaModel outraLoja = await CriarCenarioBaseAsync(context, "joao@renova.com");
             ClienteModel fornecedorDeOutraLoja = await context.Clientes.SingleAsync(cliente => cliente.LojaId == outraLoja.Id);
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, false);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, false);
             command.FornecedorId = fornecedorDeOutraLoja.Id;
 
             ProdutoService service = new(context);
@@ -181,7 +181,7 @@ namespace Renova.Tests.Services.Produto.Criar
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             LojaModel outraLoja = await CriarCenarioBaseAsync(context, "joao@renova.com");
             ProdutoReferenciaModel produtoOutraLoja = await context.ProdutosReferencia.SingleAsync(item => item.LojaId == outraLoja.Id);
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, false);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, false);
             command.ProdutoId = produtoOutraLoja.Id;
 
             ProdutoService service = new(context);
@@ -189,17 +189,17 @@ namespace Renova.Tests.Services.Produto.Criar
         }
 
         [Fact]
-        public async Task CreateAsyncDevePersistirSituacaoComValorDoEnumEsperado()
+        public async Task CreateAsyncDeveCriarProdutoSempreEmEstoque()
         {
             await using RenovaDbContext context = CriarContextoEmMemoria();
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             ProdutoService service = new(context);
             ProdutoDto resultado = await service.CreateAsync(
-                await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Emprestado, true),
+                await CriarCommandValidoAsync(context, loja.Id, true),
                 new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
 
-            Assert.Equal(SituacaoProduto.Emprestado, resultado.Situacao);
+            Assert.Equal(SituacaoProduto.Estoque, resultado.Situacao);
         }
 
         [Fact]
@@ -210,7 +210,7 @@ namespace Renova.Tests.Services.Produto.Criar
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
             ProdutoService service = new(context);
             ProdutoDto resultado = await service.CreateAsync(
-                await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true),
+                await CriarCommandValidoAsync(context, loja.Id, true),
                 new CriarProdutoParametros { UsuarioId = loja.UsuarioId });
 
             Assert.True(resultado.Consignado);
@@ -222,7 +222,7 @@ namespace Renova.Tests.Services.Produto.Criar
             await using RenovaDbContext context = CriarContextoEmMemoria();
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, true);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, true);
             command.Quantidade = 3;
 
             ProdutoService service = new(context);
@@ -246,7 +246,7 @@ namespace Renova.Tests.Services.Produto.Criar
                 Assert.Equal(command.Descricao, produto.Descricao);
                 Assert.Equal(command.Entrada, produto.Entrada);
                 Assert.Equal(command.LojaId, produto.LojaId);
-                Assert.Equal(command.Situacao, produto.Situacao);
+                Assert.Equal(SituacaoProduto.Estoque, produto.Situacao);
                 Assert.Equal(command.Consignado, produto.Consignado);
             });
         }
@@ -257,7 +257,7 @@ namespace Renova.Tests.Services.Produto.Criar
             await using RenovaDbContext context = CriarContextoEmMemoria();
 
             LojaModel loja = await CriarCenarioBaseAsync(context, "maria@renova.com");
-            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, SituacaoProduto.Estoque, false);
+            CriarProdutoCommand command = await CriarCommandValidoAsync(context, loja.Id, false);
 
             ProdutoService service = new(context);
             _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.CreateAsync(command, new CriarProdutoParametros { UsuarioId = 9999 }));
@@ -338,7 +338,7 @@ namespace Renova.Tests.Services.Produto.Criar
             Assert.Equal(2, await context.Marcas.CountAsync(item => item.Valor == "Farm"));
         }
 
-        private static async Task<CriarProdutoCommand> CriarCommandValidoAsync(RenovaDbContext context, int lojaId, SituacaoProduto situacao, bool consignado)
+        private static async Task<CriarProdutoCommand> CriarCommandValidoAsync(RenovaDbContext context, int lojaId, bool consignado)
         {
             ProdutoReferenciaModel produto = await context.ProdutosReferencia.SingleAsync(item => item.LojaId == lojaId);
             MarcaModel marca = await context.Marcas.SingleAsync(item => item.LojaId == lojaId);
@@ -358,7 +358,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = "Produto teste",
                 Entrada = new DateTime(2026, 4, 7, 12, 0, 0, DateTimeKind.Utc),
                 LojaId = lojaId,
-                Situacao = situacao,
                 Consignado = consignado
             };
         }

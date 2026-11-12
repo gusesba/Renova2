@@ -42,7 +42,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = "Vestido azul midi",
                 Entrada = new DateTime(2026, 4, 7, 12, 0, 0, DateTimeKind.Utc),
                 LojaId = loja.Id,
-                Situacao = SituacaoProduto.Estoque,
                 Consignado = true
             });
 
@@ -56,6 +55,60 @@ namespace Renova.Tests.Services.Produto.Criar
             using IServiceScope scope = factory.Services.CreateScope();
             RenovaDbContext context = scope.ServiceProvider.GetRequiredService<RenovaDbContext>();
             _ = Assert.Single(context.ProdutosEstoque);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        [InlineData(7)]
+        [InlineData(999)]
+        public async Task PostProdutoDeveCriarEmEstoqueMesmoComSituacaoManual(int situacao)
+        {
+            await using RenovaApiFactory factory = new();
+            HttpClient client = factory.CreateClient();
+
+            UsuarioTokenDto autenticacao = await CriarUsuarioAutenticadoAsync(client, "maria@renova.com");
+            LojaModel loja = await CriarLojaAsync(factory, autenticacao.Usuario.Id, "Loja Centro");
+            ProdutoReferenciaModel produto = await CriarProdutoReferenciaAsync(factory, loja.Id, "Vestido");
+            MarcaModel marca = await CriarMarcaAsync(factory, loja.Id, "Farm");
+            TamanhoModel tamanho = await CriarTamanhoAsync(factory, loja.Id, "M");
+            CorModel cor = await CriarCorAsync(factory, loja.Id, "Azul");
+            ClienteModel fornecedor = await CriarClienteAsync(factory, loja.Id, "Fornecedor A", "44999990000");
+
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", autenticacao.Token);
+
+            HttpResponseMessage response = await client.PostAsJsonAsync("/api/produto", new
+            {
+                Preco = 199.90m,
+                ProdutoId = produto.Id,
+                MarcaId = marca.Id,
+                TamanhoId = tamanho.Id,
+                CorId = cor.Id,
+                FornecedorId = fornecedor.Id,
+                Descricao = "Vestido azul midi",
+                Entrada = new DateTime(2026, 4, 7, 12, 0, 0, DateTimeKind.Utc),
+                LojaId = loja.Id,
+                Situacao = situacao,
+                Quantidade = 3,
+                Consignado = true
+            });
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+            ProdutoDto? body = await response.Content.ReadFromJsonAsync<ProdutoDto>();
+            Assert.NotNull(body);
+            Assert.True(body.Id > 0);
+            Assert.True(body.Consignado);
+            Assert.Equal(SituacaoProduto.Estoque, body.Situacao);
+
+            using IServiceScope scope = factory.Services.CreateScope();
+            RenovaDbContext context = scope.ServiceProvider.GetRequiredService<RenovaDbContext>();
+            Assert.Equal(3, context.ProdutosEstoque.Count());
+            Assert.All(context.ProdutosEstoque, item => Assert.Equal(SituacaoProduto.Estoque, item.Situacao));
         }
 
         [Fact]
@@ -83,7 +136,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = "Vestido azul midi",
                 Entrada = DateTime.UtcNow,
                 LojaId = loja.Id,
-                Situacao = SituacaoProduto.Estoque
             });
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -110,7 +162,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = string.Empty,
                 Entrada = DateTime.UtcNow,
                 LojaId = loja.Id,
-                Situacao = SituacaoProduto.Estoque
             });
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -144,7 +195,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = "Vestido azul midi",
                 Entrada = DateTime.UtcNow,
                 LojaId = loja.Id,
-                Situacao = SituacaoProduto.Estoque
             });
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -178,7 +228,6 @@ namespace Renova.Tests.Services.Produto.Criar
                 Descricao = "Vestido azul midi",
                 Entrada = DateTime.UtcNow,
                 LojaId = loja.Id,
-                Situacao = SituacaoProduto.Estoque
             });
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

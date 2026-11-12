@@ -87,11 +87,6 @@ namespace Renova.Service.Services.Produto
                 throw new ArgumentException("Os registros auxiliares informados devem pertencer a loja selecionada.", nameof(request));
             }
 
-            if (!Enum.IsDefined(request.Situacao))
-            {
-                throw new ArgumentException("Situacao informada e invalida.", nameof(request));
-            }
-
             DateTime entrada = request.Entrada == default ? DateTime.UtcNow : request.Entrada;
             int etiquetaInicial = await ObterEtiquetaInicialAsync(request.LojaId, request.Etiqueta, request.Quantidade, null, cancellationToken);
 
@@ -109,7 +104,7 @@ namespace Renova.Service.Services.Produto
                     Descricao = descricaoNormalizada,
                     Entrada = entrada,
                     LojaId = request.LojaId,
-                    Situacao = request.Situacao,
+                    Situacao = SituacaoProduto.Estoque,
                     Consignado = request.Consignado
                 })
                 .ToList();
@@ -187,11 +182,6 @@ namespace Renova.Service.Services.Produto
                 throw new ArgumentException("Os registros auxiliares informados devem pertencer a loja selecionada.", nameof(request));
             }
 
-            if (!Enum.IsDefined(request.Situacao))
-            {
-                throw new ArgumentException("Situacao informada e invalida.", nameof(request));
-            }
-
             if (!string.IsNullOrWhiteSpace(request.Etiqueta))
             {
                 produto.Etiqueta = await ObterEtiquetaInicialAsync(produto.LojaId, request.Etiqueta, 1, produto.Id, cancellationToken);
@@ -206,7 +196,6 @@ namespace Renova.Service.Services.Produto
             produto.FornecedorId = request.FornecedorId;
             produto.Descricao = descricaoNormalizada;
             produto.Entrada = request.Entrada == default ? produto.Entrada : request.Entrada;
-            produto.Situacao = request.Situacao;
             produto.Consignado = request.Consignado;
 
             _ = await _context.SaveChangesAsync(cancellationToken);

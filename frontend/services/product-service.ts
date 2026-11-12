@@ -131,7 +131,6 @@ export async function createProduct(
     descricao: string;
     entrada: string;
     lojaId: number;
-    situacao: number;
     consignado: boolean;
   },
   token: string,
@@ -170,7 +169,6 @@ export async function updateProduct(
     fornecedorId: number;
     descricao: string;
     entrada: string;
-    situacao: number;
     consignado: boolean;
   },
   token: string,

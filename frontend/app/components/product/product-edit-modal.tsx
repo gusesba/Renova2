@@ -5,14 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { SearchableSelect } from "@/app/components/ui/searchable-select";
-import { Select } from "@/app/components/ui/select";
 import { ThemedCheckbox } from "@/app/components/ui/themed-checkbox";
 import {
   asProductResponse,
   extractProductFieldErrors,
   getProductApiMessage,
   normalizeDecimalValue,
-  productSituacaoOptions,
+  formatSituacaoValue,
   type ProductFieldErrors,
   type ProductFormValues,
   type ProductListItem,
@@ -52,7 +51,6 @@ function getInitialProductFormValues(product: ProductListItem): ProductFormValue
     custo: product.custo == null ? "" : String(product.custo),
     quantidade: "1",
     entrada: toDateInputValue(product.entrada),
-    situacao: String(product.situacao),
     consignado: product.consignado,
     produtoId: String(product.produtoId),
     produtoLabel: product.produto,
@@ -134,45 +132,6 @@ function FormField({
       />
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
     </label>
-  );
-}
-
-function SelectField({
-  label,
-  value,
-  error,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  error?: string;
-  options: ReadonlyArray<{ value: number; label: string }>;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <span className="text-sm font-semibold text-[var(--foreground)]">{label}</span>
-      <div
-        className={`rounded-2xl border bg-white px-4 py-3 text-sm text-[var(--foreground)] transition ${
-          error
-            ? "border-red-300 shadow-[0_0_0_4px_rgba(248,113,113,0.12)]"
-            : "border-[var(--border)] focus:border-[var(--primary)] focus:shadow-[0_0_0_4px_rgba(106,92,255,0.12)]"
-        }`}
-      >
-        <Select
-          ariaLabel={label}
-          value={value}
-          options={options.map((option) => ({
-            label: option.label,
-            value: String(option.value),
-          }))}
-          placeholder="Selecionar"
-          onChange={onChange}
-        />
-      </div>
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
-    </div>
   );
 }
 
@@ -392,7 +351,6 @@ function ProductEditModalContent({
       fornecedorId: number;
       descricao: string;
       entrada: string;
-      situacao: number;
       consignado: boolean;
     }) => {
       if (!token) {
@@ -412,7 +370,6 @@ function ProductEditModalContent({
           fornecedorId: payload.fornecedorId,
           descricao: payload.descricao,
           entrada: payload.entrada,
-          situacao: payload.situacao,
           consignado: payload.consignado,
         },
         token,
@@ -518,7 +475,6 @@ function ProductEditModalContent({
         fornecedorId: Number(validation.data.fornecedorId),
         descricao: validation.data.descricao.trim(),
         entrada: toUtcStartOfDay(validation.data.entrada),
-        situacao: Number(validation.data.situacao),
         consignado: values.consignado,
       });
 
@@ -721,16 +677,13 @@ function ProductEditModalContent({
                 setErrors((current) => ({ ...current, entrada: undefined }));
               }}
             />
-            <SelectField
-              label="Situacao"
-              value={values.situacao}
-              error={errors.situacao}
-              options={productSituacaoOptions}
-              onChange={(value) => {
-                updateField("situacao", value);
-                setErrors((current) => ({ ...current, situacao: undefined }));
-              }}
-            />
+            <div className="space-y-2">
+              <span className="text-sm font-semibold text-[var(--foreground)]">Situacao</span>
+              <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--muted)]">
+                {formatSituacaoValue(product.situacao)}
+              </p>
+              <p className="text-xs text-[var(--muted)]">Alterada apenas pelas movimentacoes.</p>
+            </div>
           </div>
 
           <ThemedCheckbox

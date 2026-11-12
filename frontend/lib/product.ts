@@ -65,7 +65,6 @@ export type ProductFormValues = {
   custo: string;
   quantidade: string;
   entrada: string;
-  situacao: string;
   consignado: boolean;
   produtoId: string;
   produtoLabel: string;
@@ -87,7 +86,6 @@ export type ProductFieldErrors = Partial<
     | "custo"
     | "quantidade"
     | "entrada"
-    | "situacao"
     | "produtoId"
     | "marcaId"
     | "tamanhoId"
@@ -198,7 +196,6 @@ export function getInitialProductFormValues(): ProductFormValues {
     custo: "",
     quantidade: "1",
     entrada: getTodayDateInputValue(),
-    situacao: "1",
     consignado: true,
     produtoId: "",
     produtoLabel: "",
@@ -424,10 +421,6 @@ export function extractProductFieldErrors(body: unknown): ProductFieldErrors {
 
     if (normalizedKey === "entrada" && !accumulator.entrada) {
       accumulator.entrada = error;
-    }
-
-    if (normalizedKey === "situacao" && !accumulator.situacao) {
-      accumulator.situacao = error;
     }
 
     if (normalizedKey === "produtoid" && !accumulator.produtoId) {
