@@ -208,7 +208,14 @@ function getProductDiscountForDraft(
   storeConfig: ConfigLojaResponse | null,
 ) {
   if (draft.autoLinkedBorrowedProductIds.includes(product.id)) {
-    return String(product.descontoMovimentacao ?? 0);
+    const loanDiscount = product.descontoMovimentacao ?? 0;
+
+    if (Number(draft.tipo) === 1) {
+      const automaticDiscount = getAutomaticDiscountForProduct(draft, product, storeConfig);
+      return String(Math.max(loanDiscount, automaticDiscount?.percentualDesconto ?? 0));
+    }
+
+    return String(loanDiscount);
   }
 
   if (Number(draft.tipo) === 5) {
@@ -608,17 +615,24 @@ export function MovementPage() {
           const autoLinkedProducts = borrowedProducts.filter(
             (product) => !manualProducts.some((manualProduct) => manualProduct.id === product.id),
           );
+          const nextDraft = {
+            ...draft,
+            autoLinkedBorrowedProductIds: autoLinkedProducts.map((product) => product.id),
+          };
 
           return {
-            ...draft,
+            ...nextDraft,
             products: [
               ...manualProducts,
               ...autoLinkedProducts.map((product) => ({
                 ...product,
-                desconto: String(product.descontoMovimentacao ?? 0),
+                desconto: getProductDiscountForDraft(
+                  nextDraft,
+                  product,
+                  storeConfigQuery.data ?? null,
+                ),
               })),
             ],
-            autoLinkedBorrowedProductIds: autoLinkedProducts.map((product) => product.id),
             errors: { ...draft.errors, produtos: undefined },
           };
         });
