@@ -4,6 +4,7 @@ const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http:
 
 type LookupResponse<TItem> = {
   itens: TItem[];
+  totalPaginas: number;
 };
 
 type ProductAuxiliarResponse = {
@@ -306,13 +307,16 @@ async function getLookupOptions<TItem>({
   token,
   url,
   mapper,
+  signal,
 }: {
   token: string;
   url: string;
   mapper: (item: TItem) => ProductLookupOption;
-}): Promise<{ body: ProductLookupOption[]; ok: boolean; status: number }> {
+  signal?: AbortSignal;
+}): Promise<{ body: ProductLookupOption[]; ok: boolean; status: number; totalPages: number }> {
   const response = await fetch(url, {
     method: "GET",
+    signal,
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -328,6 +332,7 @@ async function getLookupOptions<TItem>({
       body: [],
       ok: false,
       status: response.status,
+      totalPages: 0,
     };
   }
 
@@ -337,6 +342,7 @@ async function getLookupOptions<TItem>({
     body: data.itens.map(mapper),
     ok: true,
     status: response.status,
+    totalPages: data.totalPaginas,
   };
 }
 
@@ -344,10 +350,11 @@ function buildAuxiliarLookupUrl(
   path: "referencia" | "marca" | "tamanho" | "cor",
   storeId: number,
   search: string,
+  page = 1,
 ) {
   const params = new URLSearchParams({
     lojaId: String(storeId),
-    pagina: "1",
+    pagina: String(page),
     tamanhoPagina: "20",
     ordenarPor: "valor",
     direcao: "asc",
@@ -360,10 +367,17 @@ function buildAuxiliarLookupUrl(
   return `${apiBaseUrl}/api/produto/${path}?${params.toString()}`;
 }
 
-export function getProductReferenceOptions(token: string, storeId: number, search: string) {
+export function getProductReferenceOptions(
+  token: string,
+  storeId: number,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
   return getLookupOptions<ProductAuxiliarResponse>({
     token,
-    url: buildAuxiliarLookupUrl("referencia", storeId, search),
+    url: buildAuxiliarLookupUrl("referencia", storeId, search, page),
+    signal,
     mapper: (item) => ({
       id: item.id,
       label: item.valor,
@@ -371,10 +385,17 @@ export function getProductReferenceOptions(token: string, storeId: number, searc
   });
 }
 
-export function getProductBrandOptions(token: string, storeId: number, search: string) {
+export function getProductBrandOptions(
+  token: string,
+  storeId: number,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
   return getLookupOptions<ProductAuxiliarResponse>({
     token,
-    url: buildAuxiliarLookupUrl("marca", storeId, search),
+    url: buildAuxiliarLookupUrl("marca", storeId, search, page),
+    signal,
     mapper: (item) => ({
       id: item.id,
       label: item.valor,
@@ -382,10 +403,17 @@ export function getProductBrandOptions(token: string, storeId: number, search: s
   });
 }
 
-export function getProductSizeOptions(token: string, storeId: number, search: string) {
+export function getProductSizeOptions(
+  token: string,
+  storeId: number,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
   return getLookupOptions<ProductAuxiliarResponse>({
     token,
-    url: buildAuxiliarLookupUrl("tamanho", storeId, search),
+    url: buildAuxiliarLookupUrl("tamanho", storeId, search, page),
+    signal,
     mapper: (item) => ({
       id: item.id,
       label: item.valor,
@@ -393,10 +421,17 @@ export function getProductSizeOptions(token: string, storeId: number, search: st
   });
 }
 
-export function getProductColorOptions(token: string, storeId: number, search: string) {
+export function getProductColorOptions(
+  token: string,
+  storeId: number,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
   return getLookupOptions<ProductAuxiliarResponse>({
     token,
-    url: buildAuxiliarLookupUrl("cor", storeId, search),
+    url: buildAuxiliarLookupUrl("cor", storeId, search, page),
+    signal,
     mapper: (item) => ({
       id: item.id,
       label: item.valor,
@@ -404,10 +439,16 @@ export function getProductColorOptions(token: string, storeId: number, search: s
   });
 }
 
-export function getProductSupplierOptions(token: string, storeId: number, search: string) {
+export function getProductSupplierOptions(
+  token: string,
+  storeId: number,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
   const params = new URLSearchParams({
     lojaId: String(storeId),
-    pagina: "1",
+    pagina: String(page),
     tamanhoPagina: "100",
     ordenarPor: "nome",
     direcao: "asc",
@@ -420,6 +461,7 @@ export function getProductSupplierOptions(token: string, storeId: number, search
   return getLookupOptions<SupplierResponse>({
     token,
     url: `${apiBaseUrl}/api/cliente?${params.toString()}`,
+    signal,
     mapper: (item) => ({
       id: item.id,
       label: item.nome,

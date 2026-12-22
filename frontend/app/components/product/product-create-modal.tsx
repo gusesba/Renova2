@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -143,6 +143,9 @@ function SearchableField({
   error,
   disabled,
   loading,
+  loadingMore,
+  loadMoreError,
+  onLoadMore,
   value,
   selectedLabel,
   searchValue,
@@ -159,6 +162,9 @@ function SearchableField({
   error?: string;
   disabled?: boolean;
   loading: boolean;
+  loadingMore?: boolean;
+  loadMoreError?: boolean;
+  onLoadMore?: () => void;
   value: string;
   selectedLabel: string;
   searchValue: string;
@@ -180,6 +186,9 @@ function SearchableField({
         emptyLabel={emptyLabel}
         error={error}
         loading={loading}
+        loadingMore={loadingMore}
+        loadMoreError={loadMoreError}
+        onLoadMore={onLoadMore}
         options={options.map((option) => ({
           label: option.label,
           onSecondaryAction: option.onSecondaryAction,
@@ -204,6 +213,61 @@ function SearchableField({
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
     </div>
   );
+}
+
+function useProductLookup(
+  field: keyof LookupSearchState,
+  fetchOptions: typeof getProductBrandOptions,
+  {
+    token,
+    storeId,
+    isOpen,
+    lookupSearch,
+    debouncedLookupSearch,
+  }: {
+    token: string | null;
+    storeId: number | null;
+    isOpen: boolean;
+    lookupSearch: LookupSearchState;
+    debouncedLookupSearch: LookupSearchState;
+  },
+) {
+  const search = debouncedLookupSearch[field].trim();
+  const query = useInfiniteQuery({
+    queryKey: ["product-create-options", field, token, storeId, search],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam, signal }) => {
+      if (!token || !storeId) {
+        return { body: [], totalPages: 0 };
+      }
+
+      const response = await fetchOptions(token, storeId, search, pageParam, signal);
+
+      if (!response.ok) {
+        throw new Error("Nao foi possivel carregar as opcoes.");
+      }
+
+      return response;
+    },
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPageParam < lastPage.totalPages ? lastPageParam + 1 : undefined,
+    enabled: Boolean(isOpen && token && storeId && (field !== "fornecedor" || search)),
+  });
+
+  return {
+    options: query.data?.pages.flatMap((page) => page.body) ?? [],
+    isError: query.isError,
+    fieldProps: {
+      loading: query.isLoading || lookupSearch[field].trim() !== search,
+      loadingMore: query.isFetching,
+      loadMoreError: query.isFetchNextPageError,
+      onLoadMore: query.hasNextPage
+        ? () => {
+            void query.fetchNextPage({ cancelRefetch: false });
+          }
+        : undefined,
+    },
+  };
 }
 
 export function ProductCreateModal({
@@ -463,101 +527,12 @@ export function ProductCreateModal({
     supplierModalOpen,
   ]);
 
-  const productOptionsQuery = useQuery({
-    queryKey: ["product-create-options", "produto", token, storeId, debouncedLookupSearch.produto],
-    queryFn: async () => {
-      if (!token || !storeId) {
-        return [];
-      }
-
-      const response = await getProductReferenceOptions(token, storeId, debouncedLookupSearch.produto);
-
-      if (!response.ok) {
-        throw new Error("Nao foi possivel carregar os produtos auxiliares.");
-      }
-
-      return response.body;
-    },
-    enabled: Boolean(isOpen && token && storeId),
-  });
-
-  const brandOptionsQuery = useQuery({
-    queryKey: ["product-create-options", "marca", token, storeId, debouncedLookupSearch.marca],
-    queryFn: async () => {
-      if (!token || !storeId) {
-        return [];
-      }
-
-      const response = await getProductBrandOptions(token, storeId, debouncedLookupSearch.marca);
-
-      if (!response.ok) {
-        throw new Error("Nao foi possivel carregar as marcas.");
-      }
-
-      return response.body;
-    },
-    enabled: Boolean(isOpen && token && storeId),
-  });
-
-  const sizeOptionsQuery = useQuery({
-    queryKey: ["product-create-options", "tamanho", token, storeId, debouncedLookupSearch.tamanho],
-    queryFn: async () => {
-      if (!token || !storeId) {
-        return [];
-      }
-
-      const response = await getProductSizeOptions(token, storeId, debouncedLookupSearch.tamanho);
-
-      if (!response.ok) {
-        throw new Error("Nao foi possivel carregar os tamanhos.");
-      }
-
-      return response.body;
-    },
-    enabled: Boolean(isOpen && token && storeId),
-  });
-
-  const colorOptionsQuery = useQuery({
-    queryKey: ["product-create-options", "cor", token, storeId, debouncedLookupSearch.cor],
-    queryFn: async () => {
-      if (!token || !storeId) {
-        return [];
-      }
-
-      const response = await getProductColorOptions(token, storeId, debouncedLookupSearch.cor);
-
-      if (!response.ok) {
-        throw new Error("Nao foi possivel carregar as cores.");
-      }
-
-      return response.body;
-    },
-    enabled: Boolean(isOpen && token && storeId),
-  });
-
-  const supplierOptionsQuery = useQuery({
-    queryKey: [
-      "product-create-options",
-      "fornecedor",
-      token,
-      storeId,
-      trimmedSupplierSearch,
-    ],
-    queryFn: async () => {
-      if (!token || !storeId) {
-        return [];
-      }
-
-      const response = await getProductSupplierOptions(token, storeId, trimmedSupplierSearch);
-
-      if (!response.ok) {
-        throw new Error("Nao foi possivel carregar os fornecedores.");
-      }
-
-      return response.body;
-    },
-    enabled: Boolean(isOpen && token && storeId && trimmedSupplierSearch),
-  });
+  const lookup = { token, storeId, isOpen, lookupSearch, debouncedLookupSearch };
+  const productOptions = useProductLookup("produto", getProductReferenceOptions, lookup);
+  const brandOptions = useProductLookup("marca", getProductBrandOptions, lookup);
+  const sizeOptions = useProductLookup("tamanho", getProductSizeOptions, lookup);
+  const colorOptions = useProductLookup("cor", getProductColorOptions, lookup);
+  const supplierOptions = useProductLookup("fornecedor", getProductSupplierOptions, lookup);
 
   function updateField<K extends keyof ProductFormValues>(field: K, value: ProductFormValues[K]) {
     setValues((current) => ({
@@ -998,15 +973,15 @@ export function ProductCreateModal({
               label="Produto"
               error={errors.produtoId}
               disabled={!storeId}
-              loading={productOptionsQuery.isLoading}
+              {...productOptions.fieldProps}
               value={values.produtoId}
               selectedLabel={values.produtoLabel}
               searchValue={lookupSearch.produto}
               placeholder="Selecione o produto"
               searchPlaceholder="Pesquisar por valor"
-              options={withDeleteAction("produto", productOptionsQuery.data ?? [])}
+              options={withDeleteAction("produto", productOptions.options)}
               emptyLabel={
-                productOptionsQuery.isError
+                productOptions.isError
                   ? "Falha ao carregar produtos."
                   : "Nenhum produto auxiliar encontrado."
               }
@@ -1040,15 +1015,15 @@ export function ProductCreateModal({
               label="Marca"
               error={errors.marcaId}
               disabled={!storeId}
-              loading={brandOptionsQuery.isLoading}
+              {...brandOptions.fieldProps}
               value={values.marcaId}
               selectedLabel={values.marcaLabel}
               searchValue={lookupSearch.marca}
               placeholder="Selecione a marca"
               searchPlaceholder="Pesquisar por valor"
-              options={withDeleteAction("marca", brandOptionsQuery.data ?? [])}
+              options={withDeleteAction("marca", brandOptions.options)}
               emptyLabel={
-                brandOptionsQuery.isError
+                brandOptions.isError
                   ? "Falha ao carregar marcas."
                   : "Nenhuma marca encontrada."
               }
@@ -1061,17 +1036,17 @@ export function ProductCreateModal({
                 label="Fornecedor"
                 error={errors.fornecedorId}
                 disabled={!storeId}
-                loading={Boolean(trimmedSupplierSearch) && supplierOptionsQuery.isLoading}
+                {...supplierOptions.fieldProps}
                 value={values.fornecedorId}
                 selectedLabel={values.fornecedorLabel}
                 searchValue={lookupSearch.fornecedor}
                 placeholder="Selecione o fornecedor"
                 searchPlaceholder="Pesquisar por nome"
-                options={trimmedSupplierSearch ? (supplierOptionsQuery.data ?? []) : []}
+                options={supplierOptions.options}
                 emptyLabel={
                   !trimmedSupplierSearch
                     ? "Digite para buscar clientes."
-                    : supplierOptionsQuery.isError
+                    : supplierOptions.isError
                       ? "Falha ao carregar fornecedores."
                       : "Nenhum fornecedor encontrado."
                 }
@@ -1091,15 +1066,15 @@ export function ProductCreateModal({
               label="Tamanho"
               error={errors.tamanhoId}
               disabled={!storeId}
-              loading={sizeOptionsQuery.isLoading}
+              {...sizeOptions.fieldProps}
               value={values.tamanhoId}
               selectedLabel={values.tamanhoLabel}
               searchValue={lookupSearch.tamanho}
               placeholder="Selecione o tamanho"
               searchPlaceholder="Pesquisar por valor"
-              options={withDeleteAction("tamanho", sizeOptionsQuery.data ?? [])}
+              options={withDeleteAction("tamanho", sizeOptions.options)}
               emptyLabel={
-                sizeOptionsQuery.isError
+                sizeOptions.isError
                   ? "Falha ao carregar tamanhos."
                   : "Nenhum tamanho encontrado."
               }
@@ -1112,15 +1087,15 @@ export function ProductCreateModal({
               label="Cor"
               error={errors.corId}
               disabled={!storeId}
-              loading={colorOptionsQuery.isLoading}
+              {...colorOptions.fieldProps}
               value={values.corId}
               selectedLabel={values.corLabel}
               searchValue={lookupSearch.cor}
               placeholder="Selecione a cor"
               searchPlaceholder="Pesquisar por valor"
-              options={withDeleteAction("cor", colorOptionsQuery.data ?? [])}
+              options={withDeleteAction("cor", colorOptions.options)}
               emptyLabel={
-                colorOptionsQuery.isError ? "Falha ao carregar cores." : "Nenhuma cor encontrada."
+                colorOptions.isError ? "Falha ao carregar cores." : "Nenhuma cor encontrada."
               }
               actionLabel="Criar nova cor"
               onSearchChange={(value) => updateLookupSearch("cor", value)}

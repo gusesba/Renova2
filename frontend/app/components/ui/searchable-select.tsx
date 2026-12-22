@@ -17,9 +17,12 @@ type SearchableSelectProps = {
   emptyLabel?: string;
   error?: string;
   loading?: boolean;
+  loadingMore?: boolean;
+  loadMoreError?: boolean;
   onAction?: () => void;
   onChange: (option: SearchableSelectOption) => void;
   onClear?: () => void;
+  onLoadMore?: () => void;
   onSearchChange: (value: string) => void;
   options: SearchableSelectOption[];
   placeholder?: string;
@@ -77,9 +80,12 @@ export function SearchableSelect({
   emptyLabel = "Nenhum resultado encontrado",
   error,
   loading = false,
+  loadingMore = false,
+  loadMoreError = false,
   onAction,
   onChange,
   onClear,
+  onLoadMore,
   onSearchChange,
   options,
   placeholder = "Selecionar",
@@ -228,6 +234,17 @@ export function SearchableSelect({
               role="listbox"
               aria-labelledby={buttonId}
               className="max-h-72 overflow-y-auto py-2"
+              onScroll={
+                onLoadMore && !loadingMore && !loadMoreError
+                  ? (event) => {
+                      const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+
+                      if (scrollHeight - scrollTop - clientHeight <= 1) {
+                        onLoadMore();
+                      }
+                    }
+                  : undefined
+              }
             >
               {options.map((option) => {
                 const isSelected = option.value === value;
@@ -274,6 +291,22 @@ export function SearchableSelect({
                   </li>
                 );
               })}
+              {onLoadMore ? (
+                <li role="presentation" className="border-t border-[var(--border)] px-3 pt-2">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={onLoadMore}
+                    className="w-full rounded-2xl px-3 py-2 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] disabled:opacity-60"
+                  >
+                    {loadingMore
+                      ? "Carregando..."
+                      : loadMoreError
+                        ? "Tentar carregar mais"
+                        : "Carregar mais"}
+                  </button>
+                </li>
+              ) : null}
             </ul>
           )}
         </div>
